@@ -2,7 +2,7 @@
 
 An AI-based network intrusion detection and prevention system. It scores network connections, blocks attackers, and uses an agent to investigate each alert.
 
-**Live demo:** https://netsentinel-ai.vercel.app
+**Live demo:** https://netsentinel-ai-kohl.vercel.app
 
 ![Live monitor](docs/screenshots/monitor.jpg)
 
