@@ -87,7 +87,7 @@ function analyze() {
   $$('[data-s]').forEach(b => b.onclick = () => { draft = sample(b.dataset.s); analyze(); score(); });
   $('#one').onsubmit = e => { e.preventDefault(); score(); };
   $('#tmpl').onclick = () => download('netsentinel-sample.csv', [[...stream.columns, 'label'], ...stream.rows.slice(0, 60).map(r => r.slice(0, -1))].map(r => r.join(',')).join('\n'), 'text/csv');
-  $('#csv').onchange = async e => { const f = e.target.files[0]; if (f) batch(await f.text()); };
+  $('#csv').onchange = async e => { const f = e.target.files[0]; if (f) { $('#batch').innerHTML = '<p class="muted">Reading the file…</p>'; batch(await f.text()); } };
 }
 function score() {
   $$('[data-f]').forEach(i => { draft[i.dataset.f] = CATEGORICAL.includes(i.dataset.f) ? i.value : i.value === '' ? '' : Number(i.value); });
