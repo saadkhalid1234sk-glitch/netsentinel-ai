@@ -1,0 +1,5 @@
+node_modules/
+ml/data/
+__pycache__/
+.env
+.vercel/
