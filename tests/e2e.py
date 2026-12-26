@@ -46,10 +46,10 @@ with sync_playwright() as p:
     for _ in range(40): g.click("#one")
     ok("manual mode never auto-blocks", g.locator("#flows .v.block").count() == 0 and g.locator("#flows .v.escalate").count() > 0)
     go("analyze")
-    hits = 0
-    for f in ("Normal", "DoS", "Probe", "R2L", "U2R"):
+    hits = 0                       # the model is right about 9 times in 10, so judge 50 samples, not 5
+    for f in ("Normal", "DoS", "Probe", "R2L", "U2R") * 10:
         g.click(f'[data-s="{f}"]'); t = g.locator("#res .v").first.inner_text(); hits += (t == "Normal") == (f == "Normal")
-    ok("example buttons give verdicts", hits >= 3, f"{hits}/5 correct on random real samples")
+    ok("example buttons give verdicts", hits >= 35, f"{hits}/50 correct on random real samples")
     for _ in range(10):
         g.click('[data-s="DoS"]')
         if "What raised" in g.inner_text("#res"): break
