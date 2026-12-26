@@ -1,7 +1,7 @@
 #!/bin/sh
 # Attacks three real login sites: Express, PHP, and one behind the proxy. Needs node, php and npm.
 set -e; ROOT=$(cd "$(dirname "$0")/.." && pwd); W=$(mktemp -d); PIDS=""
-trap 'kill $PIDS 2>/dev/null; rm -rf "$W"' EXIT
+trap 'kill $PIDS 2>/dev/null || true; rm -rf "$W" || true' EXIT
 cd "$ROOT"; PORT=5100 node scripts/dev-server.js >"$W/dash.log" 2>&1 & PIDS="$PIDS $!"
 sleep 1; new() { curl -s -XPOST localhost:5100/api/guard?a=create -H 'Content-Type: application/json' -d "{\"url\":\"http://localhost:$1\"}"; }
 get() { node -pe "JSON.parse(process.argv[1])['$2']" "$1"; }
