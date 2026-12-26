@@ -45,7 +45,7 @@ function badge() { const b = $('#navCount'); b.hidden = !S.incidents.length; b.t
 
 const pages = { protect: () => protect(app, { esc, num, toast, download }), monitor, how, attacks, analyze, agent, prevention, model, about };
 const page = () => { const h = location.hash.slice(1).split('/')[0]; return Object.hasOwn(pages, h) ? h : 'protect'; };
-function render() { cancelAnimationFrame(play.id); leave(); const p = page(); $$('nav a').forEach(a => { const on = a.hash === '#' + p; a.classList.toggle('on', on); on ? a.setAttribute('aria-current', 'page') : a.removeAttribute('aria-current'); }); pages[p](); badge(); }
+function render() { cancelAnimationFrame(play.id); leave(); const p = page(); document.body.dataset.page = p; const group = $$('nav a').find(a => a.dataset.g.split(' ').includes(p)), inGroup = group.dataset.g.split(' '); $('#sub').hidden = inGroup.length < 2; $$('#sub a').forEach(a => { a.hidden = !inGroup.includes(a.hash.slice(1)); }); $$('nav a, #sub a').forEach(a => { const on = a === group || a.hash === '#' + p; a.classList.toggle('on', on); on ? a.setAttribute('aria-current', 'page') : a.removeAttribute('aria-current'); }); pages[p](); badge(); }
 
 /* ---------- Monitor ---------- */
 function monitor() {
@@ -53,7 +53,7 @@ function monitor() {
   <p class="lead">This replays real connection records from the NSL-KDD test set, which the model never saw in training. IP addresses are simulated because the dataset has none.</p>
   <div class="row" style="margin-bottom:14px"><button class="pri" id="go"></button><button id="one">Next connection</button><button id="reset">Reset</button>
   <label class="row" style="gap:6px">Speed <select id="speed" style="width:auto">${[[1, '1 per second'], [4, '4 per second'], [15, '15 per second']].map(([v, t]) => `<option value="${v}" ${S.speed == v ? 'selected' : ''}>${t}</option>`).join('')}</select></label></div>
-  <div class="tape"><div class="row"><span><i class="k" style="background:#5ec8b9"></i>Normal</span><span><i class="k" style="background:#ff7a45"></i>Known attack</span><span><i class="k" style="background:#f2c14e"></i>Unknown anomaly</span><span><i class="k" style="background:#4b6670"></i>Dropped by firewall</span></div><canvas id="tape" role="img" aria-label="Threat score of recent connections"></canvas></div>
+  <div class="tape"><div class="row"><span><i class="k" style="background:#22a06b"></i>Normal</span><span><i class="k" style="background:#e4572e"></i>Known attack</span><span><i class="k" style="background:#e9a820"></i>Unknown anomaly</span><span><i class="k" style="background:#c3d2da"></i>Dropped by firewall</span></div><canvas id="tape" role="img" aria-label="Threat score of recent connections"></canvas></div>
   <div class="stats" id="stats"></div>
   <div class="card"><h2>Latest connections</h2><div class="tw scroll"><table><thead><tr><th>Source</th><th>Connection</th><th>Verdict</th><th class="r">Score</th><th>Action</th><th>Why</th><th>True label</th></tr></thead><tbody id="flows"></tbody></table></div></div>`;
   $('#go').onclick = () => { timer ? stop() : start(); paint(); };
@@ -69,9 +69,9 @@ function paint() {
   $('#flows').innerHTML = S.seen.slice(0, 40).map(e => `<tr><td class="m">${e.source}</td><td class="m">${esc(e.record.protocol_type)}/${esc(e.record.service)} ${esc(e.record.flag)}</td><td>${e.dropped ? '<span class="muted">Not inspected</span>' : V(e.verdict)}</td><td class="r">${e.dropped ? '–' : pct(e.score, 0)}</td><td>${e.dropped ? '<span class="muted">dropped</span>' : V(e.action)}</td><td class="muted">${e.dropped ? 'Source is blocked' : esc(e.reason)}</td><td class="muted">${esc(e.label)}</td></tr>`).join('') || '<tr><td colspan="7" class="muted">Press Start replay to begin.</td></tr>';
   const c = $('#tape'), d = devicePixelRatio || 1, w = c.clientWidth, h = c.clientHeight; c.width = w * d; c.height = h * d;
   const g = c.getContext('2d'); g.scale(d, d); const bw = 7, base = h - 4, H = h - 16;
-  g.strokeStyle = '#6d8b94'; g.setLineDash([4, 4]); g.beginPath(); g.moveTo(0, base - H / 2); g.lineTo(w, base - H / 2); g.stroke(); g.setLineDash([]);
-  S.seen.slice(0, Math.floor(w / bw)).forEach((e, i) => { g.fillStyle = e.dropped ? '#4b6670' : e.verdict === 'Normal' ? '#5ec8b9' : e.verdict === 'Unknown' ? '#f2c14e' : '#ff7a45'; const y = e.dropped ? 10 : Math.max(3, e.score * H); g.fillRect(w - (i + 1) * bw, base - y, bw - 2, y); });
-  g.font = '12px "IBM Plex Mono",monospace'; g.fillStyle = '#12303a'; g.fillRect(0, base - H / 2 - 18, g.measureText('alert threshold 50%').width + 10, 16); g.fillStyle = '#cfe3e2'; g.fillText('alert threshold 50%', 4, base - H / 2 - 6);
+  g.strokeStyle = '#9fb3bd'; g.setLineDash([4, 4]); g.beginPath(); g.moveTo(0, base - H / 2); g.lineTo(w, base - H / 2); g.stroke(); g.setLineDash([]);
+  S.seen.slice(0, Math.floor(w / bw)).forEach((e, i) => { g.fillStyle = e.dropped ? '#c3d2da' : e.verdict === 'Normal' ? '#22a06b' : e.verdict === 'Unknown' ? '#e9a820' : '#e4572e'; const y = e.dropped ? 10 : Math.max(3, e.score * H); g.fillRect(w - (i + 1) * bw, base - y, bw - 2, y); });
+  g.font = '12px Inter,sans-serif'; g.fillStyle = '#ffffff'; g.fillRect(0, base - H / 2 - 18, g.measureText('alert threshold 50%').width + 10, 16); g.fillStyle = '#52666f'; g.fillText('alert threshold 50%', 4, base - H / 2 - 6);
 }
 
 /* ---------- Pictures ---------- */

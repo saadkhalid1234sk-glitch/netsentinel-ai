@@ -12,7 +12,9 @@ with sync_playwright() as p:
     g.on("pageerror", lambda e: errs.append(str(e))); g.on("console", lambda m: m.type == "error" and "fonts.g" not in m.text and "fonts.g" not in str(m.location) and errs.append(m.text))
     def shot(n):
         if SHOTS: g.wait_for_timeout(300); g.screenshot(path=str(SHOTS / f"{n}.png"))
-    def go(h): g.click(f'nav a[href="#{h}"]'); g.wait_for_selector(f'nav a.on[href="#{h}"]')
+    def go(h):
+        g.click(f'nav a[data-g~="{h}"]'); g.wait_for_selector(f'nav a.on[data-g~="{h}"]')
+        if g.locator(f'#sub a[href="#{h}"]').count(): g.click(f'#sub a[href="#{h}"]'); g.wait_for_selector(f'#sub a.on[href="#{h}"]')
     def dl(sel):
         with g.expect_download() as d: g.click(sel)
         return d.value.suggested_filename, Path(d.value.path()).read_text()

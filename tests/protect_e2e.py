@@ -10,7 +10,7 @@ with sync_playwright() as p:
     b = p.chromium.launch(); c = b.new_context(viewport=dict(width=1280, height=900), accept_downloads=True); g = c.new_page(); errs = []; g.on("pageerror", lambda e: errs.append(str(e)))
     def shot(x, page=None):
         if SHOTS: (page or g).screenshot(path=str(SHOTS / f"{x}.png"))
-    g.goto(URL); g.wait_for_selector("#add"); ok("opens on Protect", "Protect a real website" in g.inner_text("h1"))
+    g.goto(URL); g.wait_for_selector("#add"); ok("opens on Protect", "Stop password attacks" in g.inner_text("h1"))
     g.wait_for_timeout(800)
     if g.is_visible("#nostore"): print("SKIPPED: storage is not connected on this server"); raise SystemExit(0)
     g.fill("#u", "not a site"); g.click("#add button"); g.locator("#ae", has_text="full website").wait_for(); ok("bad address explained", True)
