@@ -1,5 +1,7 @@
 import { createEngine, parseCSV, CATEGORICAL } from './lib/engine.js';
-import { Firewall, isIPv4 } from './lib/policy.js';
+import { Firewall, PLAYBOOK } from './lib/policy.js';
+import { scene } from './lib/scenes.js';
+import { FAMILIES, STORY, TYPES } from './lib/attacks.js';
 const $ = (s, r = document) => r.querySelector(s), $$ = (s, r = document) => [...r.querySelectorAll(s)];
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const pct = (x, d = 1) => (x * 100).toFixed(d) + '%', num = n => Number(n).toLocaleString('en-US');
@@ -40,9 +42,9 @@ function start() { stop(); timer = setInterval(() => { step(); if (page() === 'm
 function stop() { clearInterval(timer); timer = null; }
 function badge() { const b = $('#navCount'); b.hidden = !S.incidents.length; b.textContent = S.incidents.length; }
 
-const pages = { monitor, analyze, agent, prevention, model, about };
+const pages = { monitor, how, attacks, analyze, agent, prevention, model, about };
 const page = () => pages[location.hash.slice(1)] ? location.hash.slice(1) : 'monitor';
-function render() { const p = page(); $$('nav a').forEach(a => { const on = a.hash === '#' + p; a.classList.toggle('on', on); on ? a.setAttribute('aria-current', 'page') : a.removeAttribute('aria-current'); }); pages[p](); badge(); }
+function render() { cancelAnimationFrame(play.id); const p = page(); $$('nav a').forEach(a => { const on = a.hash === '#' + p; a.classList.toggle('on', on); on ? a.setAttribute('aria-current', 'page') : a.removeAttribute('aria-current'); }); pages[p](); badge(); }
 
 /* ---------- Monitor ---------- */
 function monitor() {
@@ -69,6 +71,34 @@ function paint() {
   g.strokeStyle = '#6d8b94'; g.setLineDash([4, 4]); g.beginPath(); g.moveTo(0, base - H / 2); g.lineTo(w, base - H / 2); g.stroke(); g.setLineDash([]);
   S.seen.slice(0, Math.floor(w / bw)).forEach((e, i) => { g.fillStyle = e.dropped ? '#4b6670' : e.verdict === 'Normal' ? '#5ec8b9' : e.verdict === 'Unknown' ? '#f2c14e' : '#ff7a45'; const y = e.dropped ? 10 : Math.max(3, e.score * H); g.fillRect(w - (i + 1) * bw, base - y, bw - 2, y); });
   g.font = '12px "IBM Plex Mono",monospace'; g.fillStyle = '#12303a'; g.fillRect(0, base - H / 2 - 18, g.measureText('alert threshold 50%').width + 10, 16); g.fillStyle = '#cfe3e2'; g.fillText('alert threshold 50%', 4, base - H / 2 - 6);
+}
+
+/* ---------- Pictures ---------- */
+// Redraws each [data-scene] on screen. With reduced motion, a still frame is shown instead.
+const LOOP = 8000, still = matchMedia('(prefers-reduced-motion: reduce)');
+function play(frame) {
+  cancelAnimationFrame(play.id); const t0 = performance.now(); let last = 0;
+  const tick = now => { play.id = requestAnimationFrame(tick); if (now - last < 33) return; last = now; frame(now - t0); };
+  still.matches ? frame(null) : play.id = requestAnimationFrame(tick);
+}
+const visible = e => { const r = e.getBoundingClientRect(); return r.bottom > 0 && r.top < innerHeight; };
+
+function attacks() {
+  const by = {}; metrics.per_attack.forEach(a => (by[a.family] ||= []).push(a));
+  app.innerHTML = `<h1>The attacks it looks for</h1><p class="lead">The dataset groups attacks into four families. Each picture shows how that family works. The tables list every type in the test set and how often NetSentinel AI finds it.</p>
+  ${Object.entries(FAMILIES).map(([k, f]) => `<section class="card" id="fam-${k}"><div class="fam"><div class="scene" data-scene="${f.scene}">${scene(f.scene)}</div><div><h2 style="margin-bottom:4px">${f.name} <span class="muted">(${k})</span></h2><p style="margin:0">${f.what}</p><dl style="margin:0"><dt>In everyday life</dt><dd>${f.example}</dd><dt>Signs in the data</dt><dd>${f.signs}</dd><dt>First response</dt><dd>${PLAYBOOK[k].advice[0]}. Severity: ${PLAYBOOK[k].severity.toLowerCase()}.</dd><dt>Found in the test set</dt><dd>${pct(metrics.per_class_recall[k])} of ${num(metrics.data.test_classes[k])} connections</dd></dl></div></div>
+  <details><summary>${by[k].length} attack types</summary><div class="tw"><table><tr><th>Type</th><th>What it does</th><th>In training data?</th><th class="r">Connections</th><th class="r">Found</th></tr>${by[k].map(a => `<tr><td class="m">${a.label}</td><td>${TYPES[a.label] || ''}</td><td>${a.novel ? 'No, new' : 'Yes'}</td><td class="r">${num(a.n)}</td><td class="r">${pct(a.detected, 0)}</td></tr>`).join('')}</table></div></details></section>`).join('')}`;
+  const els = $$('[data-scene]'); play(ms => { if (ms !== null) els.forEach(e => { if (visible(e)) e.innerHTML = scene(e.dataset.scene, ms % LOOP / LOOP); }); });
+}
+function how() {
+  let i = 0, paused = still.matches, base = 0, now = 0;
+  app.innerHTML = `<h1>How it works</h1><p class="lead">One attack, from the first packet to the written report, in six scenes.</p><section class="card"><div class="story"><div class="scene" id="big"></div><div aria-live="polite"><p class="muted" id="sn" style="margin:0"></p><h2 id="st"></h2><p id="sx"></p><div class="row"><button id="prev">Back</button><button class="pri" id="pp"></button><button id="next">Next</button></div></div></div></section>
+  <h2>Storyboard</h2><div class="board">${STORY.map((s, k) => `<button data-k="${k}" aria-label="Scene ${k + 1}: ${s.title}"><div class="scene">${scene(s.scene)}</div><span>${k + 1}. ${s.title}</span></button>`).join('')}</div>`;
+  const show = k => { i = (k + STORY.length) % STORY.length; base = now; const s = STORY[i]; $('#sn').textContent = `Scene ${i + 1} of ${STORY.length}`; $('#st').textContent = s.title; $('#sx').textContent = s.text; $('#pp').textContent = paused ? 'Play' : 'Pause'; $('#big').innerHTML = scene(s.scene, paused ? .9 : 0); $$('.board button').forEach((b, j) => b.classList.toggle('on', j === i)); };
+  const run = () => play(ms => { if (ms === null || paused) return; now = ms; const e = ms - base; if (e > LOOP) return show(i + 1); $('#big').innerHTML = scene(STORY[i].scene, Math.min(.999, e / (LOOP - 1200))); });
+  show(0); run();
+  $('#prev').onclick = () => show(i - 1); $('#next').onclick = () => show(i + 1); $('#pp').onclick = () => { paused = !paused; now = base = 0; show(i); paused ? cancelAnimationFrame(play.id) : run(); };
+  $$('[data-k]').forEach(b => b.onclick = () => { show(+b.dataset.k); scrollTo({ top: 0, behavior: 'smooth' }); });
 }
 
 /* ---------- Analyze ---------- */
@@ -171,7 +201,7 @@ function model() {
 
 /* ---------- About ---------- */
 function about() {
-  app.innerHTML = `<h1>About NetSentinel AI</h1><p class="lead">A university project by Saad Khalid, Saif Ali and Eman Khurram, Department of Artificial Intelligence and Mathematical Sciences, Sindh Madressatul Islam University, Karachi.</p><div class="grid">
+  app.innerHTML = `<h1>About NetSentinel AI</h1><p class="lead">A Shaden product, built as a university project by Saad Khalid, Saif Ali and Eman Khurram, Department of Artificial Intelligence and Mathematical Sciences, Sindh Madressatul Islam University, Karachi.</p><div class="grid">
   <section class="card s6"><h2>How it works</h2><ol style="padding-left:20px;margin:0"><li>A random forest scores each connection and names the attack family.</li><li>An autoencoder, a neural network trained only on normal traffic, gives a second opinion.</li><li>If the forest raises an alert, the policy decides: block, escalate or monitor.</li><li>The agent investigates alerts and writes an incident report.</li></ol></section>
   <section class="card s6"><h2>Limits you should know</h2><ul style="padding-left:20px;margin:0"><li>It replays recorded data. It does not capture packets from your network.</li><li>NSL-KDD comes from 1998 traffic, so a real deployment needs newer data.</li><li>About ${Math.round(metrics.models[metrics.deployed].test.fpr * 100)} in 100 normal connections raise a false alarm.</li><li>One attack type, snmpgetattack, is missed almost entirely.</li></ul></section>
   <section class="card s12"><h2>API</h2><p>Send up to 500 connection records to <span class="mono">POST /api/predict</span>.</p><pre class="rep">curl -X POST ${esc(location.origin)}/api/predict \\

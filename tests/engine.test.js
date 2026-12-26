@@ -3,6 +3,8 @@ import assert from 'node:assert/strict';
 import { existsSync, readFileSync } from 'node:fs';
 import { createEngine, parseCSV } from '../public/lib/engine.js';
 import { Firewall, isIPv4 } from '../public/lib/policy.js';
+import { FAMILIES, STORY, TYPES } from '../public/lib/attacks.js';
+import { SCENES, scene } from '../public/lib/scenes.js';
 import { planWithRules } from '../public/lib/agent.js';
 const load = p => JSON.parse(readFileSync(new URL(p, import.meta.url)));
 const engine = createEngine(load('../public/model/model.json')), stream = load('../public/model/stream.json'), parity = load('./parity.json');
@@ -62,4 +64,10 @@ test('verdicts on the whole KDDTest+ file match the Python results', { skip: !ex
   const fam = Object.fromEntries([['normal', 'Normal'], ...m.per_attack.map(a => [a.label, a.family])]);
   const M = m.classes.map(() => col.map(() => 0)); for (const r of rows) M[m.classes.indexOf(fam[r.label])][col.indexOf(engine.predict(r).verdict)]++;
   assert.equal(rows.length, 22544); assert.deepEqual(M, m.verdict_matrix);
+});
+
+test('every attack type is described and every picture draws at any time', () => {
+  for (const a of load('../public/model/metrics.json').per_attack) assert.ok(TYPES[a.label], a.label);
+  for (const s of [...Object.values(FAMILIES), ...STORY]) assert.ok(SCENES.includes(s.scene));
+  for (const s of SCENES) for (let t = 0; t <= 1; t += 0.02) assert.ok(!/NaN|undefined|Infinity/.test(scene(s, t)), `${s} ${t}`);
 });

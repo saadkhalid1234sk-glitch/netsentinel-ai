@@ -1,3 +1,5 @@
+<img src="public/brand/logo.svg" alt="NetSentinel AI, a product of Shaden" height="90">
+
 # NetSentinel AI
 
 An AI-based network intrusion detection and prevention system. It scores network connections, blocks attackers, and uses an agent to investigate each alert.
@@ -13,6 +15,9 @@ An AI-based network intrusion detection and prevention system. It scores network
 - **Prevents.** A policy blocks external attackers, escalates internal hosts to a person, and exports iptables or nftables rules.
 - **Investigates.** An agent works through four tools, decides on an action, and writes an incident report with MITRE ATT&CK references.
 - **Explains.** Each alert shows which features raised the score.
+- **Teaches.** Animated pages show how each attack family works and what the system does, step by step.
+
+![How each attack works](docs/screenshots/attacks.jpg)
 
 ![Architecture](docs/figures/architecture.png)
 
@@ -86,6 +91,8 @@ docs/      figures and screenshots
 ## Team
 
 Saad Khalid, Saif Ali and Eman Khurram. Sindh Madressatul Islam University, Karachi.
+
+<img src="public/brand/shaden.png" alt="Shaden, AI and Data Science Solutions" height="60"> &nbsp; <img src="public/brand/smiu.png" alt="Sindh Madressatul Islam University" height="70">
 
 ## Dataset
 

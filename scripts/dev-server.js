@@ -6,7 +6,10 @@ import { fileURLToPath, pathToFileURL } from 'node:url';
 import agent from '../api/agent.js'; import health from '../api/health.js'; import predict from '../api/predict.js';
 const API = { agent, health, predict }, PUB = fileURLToPath(new URL('../public/', import.meta.url));
 const TYPES = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.css': 'text/css; charset=utf-8', '.json': 'application/json', '.svg': 'image/svg+xml', '.csv': 'text/csv' };
+// Same security headers as production, so tests catch policy problems locally.
+const HEADERS = JSON.parse(await readFile(new URL('../vercel.json', import.meta.url), 'utf8')).headers[0].headers;
 export const app = createServer(async (req, res) => {
+  for (const h of HEADERS) res.setHeader(h.key, h.value);
   const path = decodeURIComponent(new URL(req.url, 'http://x').pathname);
   if (path.startsWith('/api/')) { const h = Object.hasOwn(API, path.slice(5)) && API[path.slice(5)]; if (h) return h(req, res); res.statusCode = 404; return res.end('Not found'); }
   const file = normalize(join(PUB, path === '/' ? 'index.html' : path));
