@@ -3,9 +3,9 @@ import { createServer } from 'node:http';
 import { readFile } from 'node:fs/promises';
 import { extname, join, normalize } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
-import agent from '../api/agent.js'; import health from '../api/health.js'; import predict from '../api/predict.js';
-const API = { agent, health, predict }, PUB = fileURLToPath(new URL('../public/', import.meta.url));
-const TYPES = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.css': 'text/css; charset=utf-8', '.json': 'application/json', '.svg': 'image/svg+xml', '.csv': 'text/csv' };
+import agent from '../api/agent.js'; import guard from '../api/guard.js'; import health from '../api/health.js'; import predict from '../api/predict.js';
+const API = { agent, guard, health, predict }, PUB = fileURLToPath(new URL('../public/', import.meta.url));
+const TYPES = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.css': 'text/css; charset=utf-8', '.json': 'application/json', '.svg': 'image/svg+xml', '.csv': 'text/csv', '.mjs': 'text/javascript; charset=utf-8', '.txt': 'text/plain; charset=utf-8', '.png': 'image/png' };
 // Same security headers as production, so tests catch policy problems locally.
 const HEADERS = JSON.parse(await readFile(new URL('../vercel.json', import.meta.url), 'utf8')).headers[0].headers;
 export const app = createServer(async (req, res) => {

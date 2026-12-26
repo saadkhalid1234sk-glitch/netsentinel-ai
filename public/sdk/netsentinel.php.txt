@@ -1,0 +1,31 @@
+<?php
+// NetSentinel AI for PHP 7.4 or newer. Save as netsentinel.php. It never sends passwords.
+// If NetSentinel cannot be reached, visitors are let through, so your login keeps working.
+class NetSentinel {
+    private $site; private $secret; private $endpoint; private $ip;
+    // Behind Cloudflare or another proxy, pass the real visitor address as $ip.
+    public function __construct($site, $secret, $ip = null, $endpoint = 'https://netsentinel-ai-kohl.vercel.app/api/guard') {
+        $this->site = $site; $this->secret = $secret; $this->endpoint = $endpoint; $this->ip = $ip ?: ($_SERVER['REMOTE_ADDR'] ?? '');
+    }
+    // Call before checking the password. Stops the page with 403 if this visitor is blocked.
+    public function check($username) {
+        $r = $this->call('check', $this->info($username));
+        if (($r['allow'] ?? true) === false) {
+            http_response_code(403); header('Retry-After: ' . (int)($r['retryAfter'] ?? 900));
+            exit('Too many suspicious attempts. Try again later.');
+        }
+    }
+    // Call after checking the password, with true or false.
+    public function report($username, $success) { $this->call('report', $this->info($username) + ['success' => (bool)$success]); }
+    private function info($username) {
+        return ['ip' => $this->ip, 'username' => (string)$username, 'ua' => $_SERVER['HTTP_USER_AGENT'] ?? '', 'path' => strtok($_SERVER['REQUEST_URI'] ?? '/login', '?')];
+    }
+    private function call($action, $data) {
+        $ctx = stream_context_create(['http' => ['method' => 'POST', 'timeout' => 2, 'ignore_errors' => true,
+            'header' => "Content-Type: application/json\r\nAuthorization: Bearer {$this->secret}\r\n", 'content' => json_encode(['site' => $this->site] + $data)]]);
+        $t = @file_get_contents($this->endpoint . '?a=' . $action, false, $ctx);
+        $r = $t === false ? null : json_decode($t, true);
+        if (!is_array($r) || isset($r['error'])) { error_log('NetSentinel: ' . ($r['error'] ?? 'not reachable')); return ['allow' => true]; }
+        return $r;
+    }
+}

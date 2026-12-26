@@ -1,6 +1,7 @@
 import { createEngine, parseCSV, CATEGORICAL } from './lib/engine.js';
 import { Firewall, PLAYBOOK } from './lib/policy.js';
 import { scene } from './lib/scenes.js';
+import { protect, leave } from './protect.js';
 import { FAMILIES, STORY, TYPES } from './lib/attacks.js';
 const $ = (s, r = document) => r.querySelector(s), $$ = (s, r = document) => [...r.querySelectorAll(s)];
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -42,9 +43,9 @@ function start() { stop(); timer = setInterval(() => { step(); if (page() === 'm
 function stop() { clearInterval(timer); timer = null; }
 function badge() { const b = $('#navCount'); b.hidden = !S.incidents.length; b.textContent = S.incidents.length; }
 
-const pages = { monitor, how, attacks, analyze, agent, prevention, model, about };
-const page = () => pages[location.hash.slice(1)] ? location.hash.slice(1) : 'monitor';
-function render() { cancelAnimationFrame(play.id); const p = page(); $$('nav a').forEach(a => { const on = a.hash === '#' + p; a.classList.toggle('on', on); on ? a.setAttribute('aria-current', 'page') : a.removeAttribute('aria-current'); }); pages[p](); badge(); }
+const pages = { protect: () => protect(app, { esc, num, toast, download }), monitor, how, attacks, analyze, agent, prevention, model, about };
+const page = () => { const h = location.hash.slice(1).split('/')[0]; return Object.hasOwn(pages, h) ? h : 'protect'; };
+function render() { cancelAnimationFrame(play.id); leave(); const p = page(); $$('nav a').forEach(a => { const on = a.hash === '#' + p; a.classList.toggle('on', on); on ? a.setAttribute('aria-current', 'page') : a.removeAttribute('aria-current'); }); pages[p](); badge(); }
 
 /* ---------- Monitor ---------- */
 function monitor() {
@@ -203,7 +204,7 @@ function model() {
 function about() {
   app.innerHTML = `<h1>About NetSentinel AI</h1><p class="lead">A Shaden product, built as a university project by Saad Khalid, Saif Ali and Eman Khurram, Department of Artificial Intelligence and Mathematical Sciences, Sindh Madressatul Islam University, Karachi.</p><div class="grid">
   <section class="card s6"><h2>How it works</h2><ol style="padding-left:20px;margin:0"><li>A random forest scores each connection and names the attack family.</li><li>An autoencoder, a neural network trained only on normal traffic, gives a second opinion.</li><li>If the forest raises an alert, the policy decides: block, escalate or monitor.</li><li>The agent investigates alerts and writes an incident report.</li></ol></section>
-  <section class="card s6"><h2>Limits you should know</h2><ul style="padding-left:20px;margin:0"><li>It replays recorded data. It does not capture packets from your network.</li><li>NSL-KDD comes from 1998 traffic, so a real deployment needs newer data.</li><li>About ${Math.round(metrics.models[metrics.deployed].test.fpr * 100)} in 100 normal connections raise a false alarm.</li><li>One attack type, snmpgetattack, is missed almost entirely.</li></ul></section>
+  <section class="card s6"><h2>Limits you should know</h2><ul style="padding-left:20px;margin:0"><li>The Replay page shows recorded test data. The Protect page works on real visitors.</li><li>Protect uses behaviour rules for logins. The trained model scores network connections, not logins.</li><li>It does not capture packets from your network.</li><li>NSL-KDD comes from 1998 traffic, so a real deployment needs newer data.</li><li>About ${Math.round(metrics.models[metrics.deployed].test.fpr * 100)} in 100 normal connections raise a false alarm.</li><li>One attack type, snmpgetattack, is missed almost entirely.</li></ul></section>
   <section class="card s12"><h2>API</h2><p>Send up to 500 connection records to <span class="mono">POST /api/predict</span>.</p><pre class="rep">curl -X POST ${esc(location.origin)}/api/predict \\
   -H "Content-Type: application/json" \\
   -d '{"records":[{"protocol_type":"tcp","service":"http","flag":"SF", ...}]}'</pre><p class="row"><button id="try">Send a test request</button></p><pre class="rep" id="out" hidden></pre></section>

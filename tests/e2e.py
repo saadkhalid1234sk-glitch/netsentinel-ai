@@ -17,7 +17,7 @@ with sync_playwright() as p:
         with g.expect_download() as d: g.click(sel)
         return d.value.suggested_filename, Path(d.value.path()).read_text()
     stat = lambda i: g.locator("#stats .num").nth(i).inner_text()
-    g.goto(URL); g.wait_for_selector("#go"); ok("page loads", g.title() == "NetSentinel AI")
+    g.goto(URL + "/#monitor"); g.wait_for_selector("#go"); ok("page loads", g.title() == "NetSentinel AI")
     g.click("#one"); ok("single step", stat(0) == "1")
     g.select_option("#speed", "15"); g.click("#go"); g.wait_for_timeout(9000); g.click("#go"); n = stat(0); g.wait_for_timeout(500)
     ok("replay runs and pauses", int(n) > 40 and stat(0) == n, n); ok("alerts and automatic blocks", int(stat(1)) > 5 and int(stat(3)) > 0, f"alerts {stat(1)} blocked {stat(3)}")

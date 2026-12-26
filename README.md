@@ -8,6 +8,36 @@ An AI-based network intrusion detection and prevention system. It scores network
 
 ![Live monitor](docs/screenshots/monitor.jpg)
 
+## Protect a real website
+
+Open **Protect a site**, add a website you own or manage, and connect its login. Real attempts appear live, and attackers are blocked.
+
+![Live protection, shown with test traffic](docs/screenshots/protect.jpg)
+
+| Attack | When it triggers | What happens in Protect mode |
+|---|---|---|
+| Password guessing | 5 wrong passwords in 10 minutes on one account | That visitor is locked out of that account for 15 minutes |
+| Many wrong passwords | 20 from one source in 10 minutes | Source blocked for 1 hour |
+| Many accounts, one source | 5 accounts and 8 failures | Source blocked for 24 hours |
+| One account, many sources | 5 sources and 10 failures | Alert only, so the real owner is not locked out |
+| Request flood | Over 120 requests a minute (600 through the proxy) | Source blocked for 5 minutes |
+| Looking for weak points | 3 requests for files such as `.env` | Source blocked for 24 hours |
+| Attack tools | Names such as sqlmap or nikto | Source blocked for 24 hours |
+
+These are behaviour rules. The trained model below scores network connections, not logins.
+
+**Connect it** with `public/sdk/netsentinel.mjs` (Node.js), `public/sdk/netsentinel.php.txt` (PHP), two HTTP calls (any language), or no code change at all:
+
+```bash
+node guard/proxy.js --target http://localhost:8080 --login /login --field email
+```
+
+The proxy runs on the owner's own server and keeps all data there. Put HTTPS in front of it with a server such as Caddy or nginx, and then add `--trust-proxy`. If a failed login still answers with status 200, add `--fail-text "Wrong password"`.
+
+**Privacy.** Passwords are never sent, and the API refuses them. Usernames are stored masked. New sites start in watch mode. Blocking needs proof that the owner agreed.
+
+**Storage.** The cloud version needs an Upstash Redis database, added from the Vercel dashboard. The self-hosted version saves to a local file.
+
 ## What it does
 
 - **Detects.** A random forest scores each connection and names the family: DoS, Probe, R2L or U2R. Suspicious traffic that fits no family is marked Unknown.
@@ -42,7 +72,9 @@ An AI-based network intrusion detection and prevention system. It scores network
 
 ```bash
 npm start            # http://localhost:3000, Node 20 or newer, nothing to install
-npm test             # engine, policy, agent and API tests
+npm test             # engine, policy, agent, API and protection tests
+./tests/integration.sh          # attacks real Express, PHP and proxied logins
+python tests/protect_e2e.py     # browser test of the live protection
 python tests/e2e.py  # browser test, needs: pip install playwright
 ```
 
@@ -75,6 +107,7 @@ The code still forbids blocking internal hosts, whatever the model says, and fal
 
 ```
 ml/        training pipeline (Python, scikit-learn)
+guard/     login protection, storage, ownership check and proxy
 public/    web app, detection engine and exported model
 api/       serverless functions
 tests/     unit, API, scikit-learn parity and browser tests
@@ -83,7 +116,8 @@ docs/      figures and screenshots
 
 ## Limits
 
-- It replays recorded data and does not capture live packets. IP addresses in the demo are simulated.
+- The Replay page shows recorded data with simulated IP addresses. The Protect page works on real visitors.
+- It protects logins and web requests. It does not capture network packets.
 - NSL-KDD is based on 1998 traffic. Real use needs training on newer data.
 - About 12 in 100 normal connections raise a false alarm.
 - `snmpgetattack` is almost entirely missed (4% found).
